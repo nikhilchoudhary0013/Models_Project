@@ -95,3 +95,83 @@ models-project(dev):024> Product.all
 [#<Product:0x00007af61e40d848 id: 1, name: "T-shirt ", price: 0.8e3, stock_count: 5, active: true, created_at: "2026-04-21 06:41:50.554485000 +0000", updated_at: "2026-04-21 07:05:14.568856000 +0000">,
  #<Product:0x00007af61e40d708 id: 2, name: "shirt", price: 0.12e4, stock_count: 5, active: true, created_at: "2026-04-21 06:47:59.893331000 +0000", updated_at: "2026-04-21 06:47:59.893331000 +0000">]
 models-project(dev):025> exit
+
+nikhilchoudhary@developer:~/Desktop/Models_Project$ bin/rails g migration AddSkuToProducts sku:string:uniq
+      invoke  active_record
+      create    db/migrate/20260421094049_add_sku_to_products.rb
+nikhilchoudhary@developer:~/Desktop/Models_Project$ bin/rails g migration AddFeaturedToProduct featured:boolean
+      invoke  active_record
+      create    db/migrate/20260421094251_add_featured_to_product.rb
+nikhilchoudhary@developer:~/Desktop/Models_Project$ bin/rails db:migrate
+== 20260421094049 AddSkuToProducts: migrating =================================
+-- add_column(:products, :sku, :string)
+   -> 0.0011s
+-- add_index(:products, :sku, {:unique=>true})
+   -> 0.0005s
+== 20260421094049 AddSkuToProducts: migrated (0.0016s) ========================
+
+== 20260421094251 AddFeaturedToProduct: migrating =============================
+-- add_column(:products, :featured, :boolean)
+   -> 0.0010s
+== 20260421094251 AddFeaturedToProduct: migrated (0.0010s) ====================
+
+nikhilchoudhary@developer:~/Desktop/Models_Project$ rails c
+Loading development environment (Rails 8.1.3)
+models-project(dev):001> Product.column_names
+=> ["id", "name", "price", "stock_count", "active", "created_at", "updated_at", "sku", "featured"]
+models-project(dev):002> Category.column_names
+=> ["id", "name", "description", "created_at", "updated_at"]
+models-project(dev):003> exit
+nikhilchoudhary@developer:~/Desktop/Models_Project$ bin/rails g model InventoryLogs Product:references quantity:integer reason:text
+[WARNING] The model name 'InventoryLogs' was recognized as a plural, using the singular 'InventoryLog' instead. Override with --force-plural or setup custom inflection rules for this noun before running the generator.
+      invoke  active_record
+      create    db/migrate/20260421102302_create_inventory_logs.rb
+      create    app/models/inventory_log.rb
+      invoke    test_unit
+      create      test/models/inventory_log_test.rb
+      create      test/fixtures/inventory_logs.yml
+nikhilchoudhary@developer:~/Desktop/Models_Project$ bin/rails db:migrate
+== 20260421102302 CreateInventoryLogs: migrating ==============================
+-- create_table(:inventory_logs)
+   -> 0.0019s
+== 20260421102302 CreateInventoryLogs: migrated (0.0019s) =====================
+
+nikhilchoudhary@developer:~/Desktop/Models_Project$ rails c
+Loading development environment (Rails 8.1.3)
+models-project(dev):001> Product.column_names
+=> ["id", "name", "price", "stock_count", "active", "created_at", "updated_at", "sku", "featured"]
+models-project(dev):002> InventoryLog.column_names
+=> ["id", "Product_id", "quantity", "reason", "created_at", "updated_at"]
+models-project(dev):003> product = Product.find(1)
+  Product Load (0.2ms)  SELECT "products".* FROM "products" WHERE "products"."id" = 1 LIMIT 1 /*application='ModelsProject'*/
+=> 
+#<Product:0x00007be1b7f10af8
+...
+models-project(dev):004> product.price
+=> 0.8e3
+models-project(dev):005> product.price = 850
+=> 850
+models-project(dev):006> product.save
+  TRANSACTION (0.1ms)  BEGIN immediate TRANSACTION /*application='ModelsProject'*/
+  Product Update (0.6ms)  UPDATE "products" SET "price" = 850.0, "updated_at" = '2026-04-21 10:37:14.117775' WHERE "products"."id" = 1 /*application='ModelsProject'*/
+  TRANSACTION (1.7ms)  COMMIT TRANSACTION /*application='ModelsProject'*/
+=> true
+models-project(dev):007> InventoryLog.column_names
+=> ["id", "Product_id", "quantity", "reason", "created_at", "updated_at"]
+
+
+
+nikhilchoudhary@developer:~/Desktop/Models_Project$ bin/rails db:migrate:status
+
+database: storage/development.sqlite3
+
+ Status   Migration ID    Migration Name
+--------------------------------------------------
+   up     20260421063337  Create products
+   up     20260421063532  Create categories
+   up     20260421094049  Add sku to products
+   up     20260421094251  Add featured to product
+   up     20260421102302  Create inventory logs
+   up     20260422054513  Skuvalue
+
+nikhilchoudhary@developer:~/Desktop/Models_Project$ 
