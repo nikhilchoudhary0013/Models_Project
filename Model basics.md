@@ -117,3 +117,72 @@ false
 c3.errors.full_messages
 ["Phone can't be blank"]
 ```
+
+## Callbacks:-
+
+**Q.1 Before a new product is validated, automatically generate a SKU in the format PRD-XXXXXX if none was provided.**
+```
+class Product < ApplicationRecord
+    validates :name , presence: true
+    before_validation :sku_error
+
+    def sku_error
+        if sku.blank?
+            self.sku = "PRD#{SecureRandom.alphanumeric(4)}"
+        end
+    end        
+end
+```
+
+**Q.2 Before any save, detect whether the price has changed and if so, write a PriceHistory record capturing the old and new values.**
+```
+class Product < ApplicationRecord
+    before_save :price_updates
+    
+    def price_updates
+        if price_changed?
+            Rails.logger.info("price changed from #{price_was} to #{price}")
+        end
+    end        
+end
+```
+**Q.3 After a successful update, detect whether stock_count changed and write an InventoryLog recording the difference.**
+```
+class Product < ApplicationRecord
+    validates :name , presence: true
+    after_update :stock_updates
+    
+    def stock_updates
+        if saved_change_to_stock_count?
+            Rails.logger.info("stock_count changed from #{stock_count_previously_was - stock_count} ")
+        end
+    end        
+
+end
+```
+**Q.4 Prevent a product from being deleted if it still has stock. The deletion should be blocked and the reason should be accessible through the errors object.**
+```
+class Product < ApplicationRecord
+
+    before_destroy :delete_product
+
+    def delete_product
+        if stock_count > 0
+            errors.add :stock_count, message: "is greater_then 0"
+            throw :abort
+        end
+    end        
+
+end
+```
+**Q.5 Add a callback that fires after the database transaction is fully committed (not just after save). Stub it with a log message and write a comment explaining why the timing difference matters.**
+```
+class Product < ApplicationRecord
+    after_commit :show_message  
+    
+    def show_message
+        Rails.logger.info("Timing difference matter")
+    end    
+
+end
+```
