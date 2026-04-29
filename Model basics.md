@@ -186,3 +186,55 @@ class Product < ApplicationRecord
 
 end
 ```
+## Association
+
+**Q.1 Set up the full order chain: Customer → Order → OrderItem → Product. Add the correct belongs_to and has_many declarations and ensure foreign key columns and indexes exist in the database.**
+```
+ rails g migration AddCustomerRefToOrder customer:references
+```
+``` 
+ rails g migration AddOrderRefToOrderItem order:references
+```
+```
+ rails g migration AddProductRefToOrderItem product:references
+```
+```
+rails db:migrate
+```
+**Q.2 Associate Product with Category (a product must have a category) and add a one-to-one relationship between Product and Inventory.**
+```
+bin/rails g migration AddProductRefToInventoryLog product:references
+```
+```
+bin/rails g migration AddCategoryRefToProduct category:references
+```
+```
+class Product < ApplicationRecord
+    has_one :inventorylog
+end    
+```    
+```
+class InventoryLog < ApplicationRecord
+  belongs_to :Product
+end
+```
+**Q.3 Set up a shortcut so you can call customer.products and get back all products that customer has ever ordered, without writing any SQL.**
+```
+class Customer < ApplicationRecord
+    has_many :orders, dependent: :destroy
+    has_many :orderitems, through: :orders
+    has_many :products, through: :orderitems
+end
+```
+**Q.4 Configure orders so that deleting an order automatically removes its line items. Test what happens when you try to delete a customer who has existing orders.**
+```
+class Customer < ApplicationRecord
+    has_many :orders, dependent: :destroy
+end
+```
+**Q.5 Use the association's build method to add a line item to an order without saving immediately. Explain in a comment what separates build from create in this context.**
+```
+order = Order.find(2)
+
+item = order.orderitem.build(name:)
+```

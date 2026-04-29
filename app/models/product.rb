@@ -1,4 +1,9 @@
 class Product < ApplicationRecord
+    has_many :orderitems
+    has_one :inventorylog
+    belongs_to :category
+    has_many :orders, through: :orderitems
+    
     validates :name , presence: true
     validates :price, numericality:{greater_than: 0 }
     validates :stock_count, numericality:{greater_than_or_equal_to: 0}

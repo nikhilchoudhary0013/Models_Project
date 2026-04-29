@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_04_22_072636) do
+ActiveRecord::Schema[8.1].define(version: 2026_04_24_075441) do
   create_table "categories", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.text "description"
@@ -37,8 +37,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_22_072636) do
     t.index ["Product_id"], name: "index_inventory_logs_on_Product_id"
   end
 
+  create_table "order_items", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "name"
+    t.integer "order_id", null: false
+    t.integer "product_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["order_id"], name: "index_order_items_on_order_id"
+    t.index ["product_id"], name: "index_order_items_on_product_id"
+  end
+
+  create_table "orders", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.integer "customer_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["customer_id"], name: "index_orders_on_customer_id"
+  end
+
   create_table "products", force: :cascade do |t|
     t.boolean "active"
+    t.integer "category_id", null: false
     t.datetime "created_at", null: false
     t.boolean "featured", default: false, null: false
     t.string "name"
@@ -46,8 +64,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_22_072636) do
     t.string "sku", null: false
     t.integer "stock_count"
     t.datetime "updated_at", null: false
+    t.index ["category_id"], name: "index_products_on_category_id"
     t.index ["sku"], name: "index_products_on_sku", unique: true
   end
 
   add_foreign_key "inventory_logs", "Products"
+  add_foreign_key "order_items", "orders"
+  add_foreign_key "order_items", "products"
+  add_foreign_key "orders", "customers"
+  add_foreign_key "products", "categories"
 end
