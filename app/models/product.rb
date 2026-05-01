@@ -2,7 +2,10 @@ class Product < ApplicationRecord
     has_many :orderitems
     has_one :inventorylog
     belongs_to :category
-    has_many :orders, through: :orderitems
+    has_many :orders, through: :order_items
+
+    scope :low_stock, -> { where("stock_count < ?",5) }
+    scope :by_category, ->(id) { where(category_id: id) }
     
     validates :name , presence: true
     validates :price, numericality:{greater_than: 0 }

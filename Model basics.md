@@ -238,3 +238,112 @@ order = Order.find(2)
 
 item = order.orderitem.build(name:)
 ```
+
+## Interface
+
+**Q.1 Add a low_stock scope to Product (fewer than 5 units) and a by_category(id) scope. Verify they can be chained together.**
+```
+class Product < ApplicationRecord
+
+    scope :low_stock, -> { where("stock_count < ?",5) }
+    scope :by_category, ->(id) { where(category_id: id) }
+end
+```
+
+**Q.2 Write a query that returns the 20 largest orders from the past 30 days, most expensive first.**
+
+```
+Product.where("created_at > ?", 30.days.ago).order(created_at: :desc).limit(20)
+```
+
+**Q.3 Write a single query that returns each category along with its product count and average product price.**
+
+```
+models-project(dev):042> Category.joins(:product).group("categories.name").count
+```
+**Q.4 Find the top 10 customers ranked by their total spend across all orders. The result should be Customer records, not raw ids or numbers.**
+
+```
+models-project(dev):046> Customer.joins(:orders).group("customers.first_name").limit(10).count
+```
+
+## Active Model
+
+**Q.1 Define the form with these attributes: email, full_name, address, promo_code, and agree_to_terms (boolean, defaults to false).**
+
+```
+class Login
+    include ActiveModel::Model
+    include ActiveModel::Attributes
+    include ActiveModel::Validations
+
+    attributes :email, :string
+    attributes :full_name, :string
+    attributes :address, :string
+    attributes :promo_code, :string
+    attributes :agree_to_terms, :boolean, :default: false
+end
+```
+**Q.2 Add validations for each field. email must be present and correctly formatted. full_name must be at least 2 characters. agree_to_terms must be accepted.**
+
+```
+class Login
+    include ActiveModel::Model
+    include ActiveModel::Attributes
+    include ActiveModel::Validations
+    
+    validates :email, presence: true, format: { with: URI::MailTo::EMAIL_REGEXP }
+    validates :full_name, presence: true, length: { minimum: 2 }
+    validates :address, presence: true
+    validates :agree_to_terms, acceptance: true
+end
+```
+
+**Q.3 Write a custom validation that checks whether the promo_code is valid (use a hardcoded list or a PromoCode model). Add a descriptive error if it is not.**
+
+```
+class Login
+    include ActiveModel::Model
+    include ActiveModel::Attributes
+    include ActiveModel::Validations
+
+    validate :error_messages
+
+    def error_messages
+        return if promo_code.blank?
+        valid_codes = ["NIK00", "WELCOME", "HELLO13"]
+
+        unless valid_codes.include?(code: promo_code)
+          errors.add(:promo_code, "is invalid or expired")
+        end
+    end            
+end  
+```
+**Q.4 Add a subtotal method that accepts an array of cart line items and returns the correct total. Add a discount_amount method that applies 10% off when a valid promo code is present.**
+```
+def subtotal(order_items)
+    order_items.sum do |item|
+       item[:price] * item[:quantity]
+    end
+end
+
+def discount_amount(order_items)
+    return 0 if promo_code.blank?
+
+    valid_codes = ["NIK00", "WELCOME", "HELLO13"]
+    return 0 unless valid_codes.include?(promo_code)
+
+    subtotal(order_items) * 0.10
+end
+```
+**Q.5 In the console, test the form with valid data, with missing fields, and with a bad promo code. Confirm that valid?, errors.full_messages, and the calculation methods all work as expected. Add a comment to the file answering: when would you choose this over a regular ActiveRecord model?**
+```
+models-project(dev):010> user1 = Login.new(email:"nikhil@123.com",full_name:"nikhil choudhary",promo_code:"good",agree_to_terms: true)
+=> 
+#<Login:0x0000727b5bba9ed0
+...
+models-project(dev):011> user1.valid?
+=> false
+models-project(dev):012> user1.errors.full_messages
+=> ["Address can't be blank", "Promo code is not a valid promo code"]
+```
